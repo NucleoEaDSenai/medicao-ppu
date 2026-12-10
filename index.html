@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medição Petrobras</title>
+  <link rel="stylesheet" href="./estilo.css">
+</head>
+<body>
+  <div class="tela-login" id="tela-login">
+    <form class="cartao login" id="form-login" novalidate>
+      <div class="login-topo">
+        <p class="sobretitulo">Controle de saldo da PPU</p>
+        <h1>Medição Petrobras</h1>
+      </div>
+      <label>
+        <span>E-mail</span>
+        <input type="email" id="email" autocomplete="username" required>
+      </label>
+      <label>
+        <span>Senha</span>
+        <input type="password" id="senha" autocomplete="current-password" required>
+      </label>
+      <p class="aviso" id="erro-login" role="alert" hidden></p>
+      <button type="submit" id="entrar">Entrar</button>
+    </form>
+  </div>
+
+  <div id="tela-app" hidden>
+    <header class="topo">
+      <div>
+        <p class="sobretitulo">Controle de saldo da PPU</p>
+        <h1>Medição Petrobras</h1>
+        <p>Informe o projeto e a unidade, a linha a debitar e as linhas que podem cobrir o que faltar.</p>
+      </div>
+      <div class="acoes-topo">
+        <span class="usuario" id="usuario"></span>
+        <button type="button" class="botao-secundario" id="desfazer">Desfazer último</button>
+        <button type="button" class="botao-secundario" id="sair">Sair</button>
+      </div>
+    </header>
+
+    <section class="cartao filtros" aria-label="Filtros">
+      <label>
+        <span>Código do projeto</span>
+        <input type="text" id="projeto-codigo" maxlength="60" placeholder="Ex.: HRC1995979" autocomplete="off">
+      </label>
+      <label>
+        <span>Nome do projeto</span>
+        <input type="text" id="projeto-nome" maxlength="200" placeholder="Ex.: Propriedade Intelectual como Estratégia de Inovação" autocomplete="off">
+      </label>
+      <label>
+        <span>Unidade</span>
+        <select id="unidade">
+          <option value="">Escolha a unidade</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="numeros" aria-label="Resumo">
+      <div class="numero"><span>Saldo restante</span><strong id="restante">–</strong></div>
+      <div class="numero"><span>Já consumido</span><strong id="consumido">–</strong></div>
+      <div class="numero"><span>Linhas sem saldo</span><strong id="esgotadas">–</strong></div>
+      <div class="numero"><span>Pedidos feitos</span><strong id="qtd-pedidos">–</strong></div>
+    </section>
+
+    <main class="grade">
+      <section class="cartao tabela-cartao">
+        <div class="cabecalho-cartao">
+          <h2 id="titulo-linhas">Linhas</h2>
+          <input type="search" id="busca" placeholder="Buscar item" aria-label="Buscar item">
+        </div>
+        <p class="vazio vazio-tabela" id="carregando" hidden>Carregando a PPU...</p>
+        <p class="vazio vazio-tabela" id="sem-unidade">Escolha a unidade para ver as linhas.</p>
+        <div class="rolagem" id="rolagem" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>Item</th>
+                <th class="num">Saldo</th>
+                <th class="num">Preço</th>
+                <th class="num">Valor restante</th>
+                <th class="escolha">Debitar</th>
+                <th class="escolha">Cobrir com</th>
+              </tr>
+            </thead>
+            <tbody id="linhas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="lateral">
+        <form class="cartao" id="pedido" novalidate>
+          <h2>Pedido atual</h2>
+          <div id="pedido-atual"></div>
+          <label class="campo-quantidade" id="campo-quantidade" hidden>
+            <span>Quantidade a debitar</span>
+            <input type="number" id="quantidade" min="1" step="1" inputmode="numeric" placeholder="0">
+          </label>
+          <div id="previa"></div>
+          <p class="aviso" id="aviso" role="alert" hidden></p>
+          <button type="submit" id="enviar" disabled>Debitar</button>
+        </form>
+
+        <section class="cartao" id="resultado-cartao" hidden>
+          <h2 id="resultado-titulo"></h2>
+          <p class="resumo" id="resultado-resumo"></p>
+          <div id="resultado"></div>
+        </section>
+
+        <section class="cartao" id="historico-cartao" hidden>
+          <h2>Histórico</h2>
+          <ol id="historico"></ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

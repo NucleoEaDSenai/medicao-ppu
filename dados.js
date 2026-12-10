@@ -1,0 +1,109 @@
+// Camada de dados: tudo fica no nó /ppu do Realtime Database.
+// As linhas da PPU são os filhos de /ppu (10, 11, 20...) e os pedidos ficam em /ppu/pedidos.
+
+import { debitar } from "./algoritmo.js";
+import { db, onValue, push, ref, runTransaction } from "./firebase.js";
+
+const NO_PPU = "ppu";
+const NO_PEDIDOS = "pedidos";
+
+// o banco guarda objetos de chaves numéricas como lista às vezes; aqui sempre vira objeto
+function paraObjeto(valor) {
+  if (!valor) return {};
+  if (Array.isArray(valor)) return Object.fromEntries(valor.map((v, i) => [String(i), v]).filter(([, v]) => v != null));
+  return valor;
+}
+
+function separar(no) {
+  const ppu = {};
+  for (const [n, linha] of Object.entries(paraObjeto(no))) {
+    if (n !== NO_PEDIDOS && linha && typeof linha.preco_centavos === "number") ppu[n] = linha;
+  }
+  const pedidos = Object.entries(paraObjeto(no?.[NO_PEDIDOS]))
+    .map(([id, pedido]) => ({
+      ...pedido,
+      id,
+      combinacao: paraObjeto(pedido.combinacao),
+      alteracoes: paraObjeto(pedido.alteracoes),
+      candidatas: Array.isArray(pedido.candidatas) ? pedido.candidatas : Object.values(pedido.candidatas || {}),
+    }))
+    .sort((a, b) => a.numero - b.numero);
+  return { ppu, pedidos };
+}
+
+// chama aoMudar({ppu, pedidos}) agora e a cada alteração feita por qualquer pessoa
+export function observar(aoMudar, aoFalhar) {
+  return onValue(ref(db, NO_PPU), (foto) => aoMudar(separar(foto.val())), aoFalhar);
+}
+
+// transação: se duas pessoas debitarem juntas, o Firebase refaz a conta com o saldo mais novo
+export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario }) {
+  const id = push(ref(db, `${NO_PPU}/${NO_PEDIDOS}`)).key;
+  let erro = null;
+
+  const { committed } = await runTransaction(ref(db, NO_PPU), (atual) => {
+    // na primeira chamada o SDK pode não ter os dados ainda; devolver o mesmo valor faz ele buscar e repetir
+    if (!atual) return atual;
+    erro = null;
+    const { ppu, pedidos } = separar(atual);
+    const saldos = Object.fromEntries(Object.entries(ppu).map(([n, l]) => [n, l.saldo_atual]));
+    try {
+      const { saldos: novos, resultado } = debitar(ppu, saldos, { linha, qtd, candidatas });
+      const alteracoes = {};
+      for (const n of Object.keys(novos)) {
+        if (novos[n] !== saldos[n]) {
+          alteracoes[n] = saldos[n];
+          atual[n].saldo_atual = novos[n];
+        }
+      }
+      atual[NO_PEDIDOS] = paraObjeto(atual[NO_PEDIDOS]);
+      atual[NO_PEDIDOS][id] = {
+        ...resultado,
+        numero: (pedidos.at(-1)?.numero || 0) + 1,
+        data: new Date().toISOString(),
+        un: ppu[linha].un,
+        projetoCodigo: projeto.codigo,
+        projetoNome: projeto.nome,
+        usuario,
+        alteracoes,
+      };
+      return atual;
+    } catch (falha) {
+      erro = falha;
+      return undefined; // cancela a transação
+    }
+  });
+
+  if (erro) throw erro;
+  if (!committed) throw new Error("O débito não foi gravado. Tente de novo.");
+  return id;
+}
+
+// só desfaz o último pedido do banco, e só se ele for de quem está pedindo
+export async function desfazerPedido(id, usuario) {
+  let erro = null;
+
+  const { committed } = await runTransaction(ref(db, NO_PPU), (atual) => {
+    if (!atual) return atual;
+    erro = null;
+    const { pedidos } = separar(atual);
+    const ultimo = pedidos.at(-1);
+    if (!ultimo || ultimo.id !== id) {
+      erro = new Error("Outra pessoa debitou depois deste pedido. Só o último pedido pode ser desfeito.");
+      return undefined;
+    }
+    if (ultimo.usuario !== usuario) {
+      erro = new Error("Só quem fez o pedido pode desfazê-lo.");
+      return undefined;
+    }
+    for (const [n, saldo] of Object.entries(ultimo.alteracoes)) {
+      if (atual[n]) atual[n].saldo_atual = saldo;
+    }
+    atual[NO_PEDIDOS] = paraObjeto(atual[NO_PEDIDOS]);
+    delete atual[NO_PEDIDOS][id];
+    return atual;
+  });
+
+  if (erro) throw erro;
+  if (!committed) throw new Error("O pedido não foi desfeito. Tente de novo.");
+}
