@@ -1,6 +1,7 @@
 import { reais } from "./algoritmo.js";
 import { desfazerPedido, observar, registrarPedido } from "./dados.js";
 import { auth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./firebase.js";
+import { horasDasPaginas, MAX_PAGINAS, UN_PAGINAS } from "./paginas.js";
 
 const $ = (id) => document.getElementById(id);
 const inteiro = (valor) => valor.toLocaleString("pt-BR");
@@ -165,6 +166,26 @@ function lerQuantidade() {
   return valido ? qtd : 0;
 }
 
+// pedidos em "Carga horária" pedem também as páginas
+function usaPaginas() {
+  return Boolean(escolha.linha && ppu[escolha.linha]?.un === UN_PAGINAS);
+}
+
+// devolve {paginas, horas}; paginas 0 quando vazio ou inválido
+function lerPaginas() {
+  const texto = $("paginas").value.trim();
+  const paginas = Number(texto);
+  const valido = texto !== "" && Number.isInteger(paginas) && paginas > 0 && paginas <= MAX_PAGINAS;
+  $("paginas").setAttribute("aria-invalid", String(texto !== "" && !valido));
+  return valido ? { paginas, horas: horasDasPaginas(paginas) } : { paginas: 0, horas: 0, texto };
+}
+
+function paginasConferem(qtd) {
+  if (!usaPaginas()) return true;
+  const { paginas, horas } = lerPaginas();
+  return Boolean(paginas && horas === qtd);
+}
+
 function conta(rotulo, valor, classe = "") {
   const div = criar("div", `conta ${classe}`);
   div.append(criar("span", "", rotulo), criar("span", "", valor));
@@ -178,8 +199,9 @@ function atualizarPedido() {
   caixa.replaceChildren();
   previa.replaceChildren();
   $("campo-quantidade").hidden = !escolha.linha;
+  $("campo-paginas").hidden = !usaPaginas();
   const qtd = lerQuantidade();
-  $("enviar").disabled = !(temProjeto() && escolha.un && escolha.linha && qtd);
+  $("enviar").disabled = !(temProjeto() && escolha.un && escolha.linha && qtd && paginasConferem(qtd));
 
   if (!temProjeto() || !escolha.un) {
     caixa.append(criar("p", "vazio", "Preencha o código e o nome do projeto e escolha a unidade no topo."));
@@ -205,6 +227,19 @@ function atualizarPedido() {
     listaCobrir.append(criar("span", "vazio", "nenhuma linha marcada"));
   }
   previa.append(listaCobrir);
+
+  if (usaPaginas()) {
+    const { paginas, horas, texto } = lerPaginas();
+    if (texto) {
+      previa.append(criar("p", "nota", `Informe as páginas com um número inteiro de 1 a ${MAX_PAGINAS}.`));
+    } else if (!paginas) {
+      previa.append(criar("p", "nota neutra", "Informe a quantidade de páginas. Ela vai para as evidências do pedido."));
+    } else if (qtd && horas !== qtd) {
+      previa.append(criar("p", "nota", `${inteiro(paginas)} páginas correspondem a ${horas} h pela tabela de páginas, mas a quantidade está ${inteiro(qtd)}. Ajuste uma das duas.`));
+    } else {
+      previa.append(conta("Páginas", `${inteiro(paginas)} → ${horas} h`));
+    }
+  }
   if (!qtd) return;
 
   const preco = ppu[n].preco_centavos;
@@ -275,7 +310,32 @@ function mostrarResultado() {
   linha.append(texto, barra);
   caixa.append(linha);
 
-  if (!pedido.falta) return;
+  if (pedido.falta) mostrarCobertura(caixa, pedido);
+  if (pedido.evidencias.length) mostrarEvidencias(caixa, pedido);
+}
+
+// páginas digitadas → faixa de páginas (mínimo a máximo) da carga horária que cada linha pagou
+function mostrarEvidencias(caixa, pedido) {
+  caixa.append(
+    criar("h3", "subtitulo", "Evidências"),
+    criar("p", "detalhe", `Digitado: ${inteiro(pedido.paginas)} páginas (${inteiro(pedido.qtd)} h) na linha ${pedido.linha}.`),
+  );
+  const lista = criar("ul", "evidencias");
+  for (const e of pedido.evidencias) {
+    const item = criar("li", e.substituida ? "substituida" : "");
+    const texto = criar("span", "barra-texto", nomeLinha(e.linha));
+    let paginas;
+    if (!e.substituida) paginas = `${inteiro(e.digitado)} páginas, como digitado`;
+    else if (e.min == null) paginas = `de ${inteiro(e.digitado)} páginas para fora da tabela (mais de ${MAX_PAGINAS} páginas)`;
+    else paginas = `de ${inteiro(e.digitado)} páginas para ${inteiro(e.min)} a ${inteiro(e.max)} páginas`;
+    texto.append(criar("small", "", `${inteiro(e.horas)} h · ${paginas}`));
+    item.append(texto);
+    lista.append(item);
+  }
+  caixa.append(lista);
+}
+
+function mostrarCobertura(caixa, pedido) {
   caixa.append(criar("h3", "subtitulo", "Como o que faltou foi coberto"));
   const cobertura = Object.entries(pedido.combinacao)
     .map(([n, qtd]) => ({ n, qtd, total: qtd * (ppu[n]?.preco_centavos ?? 0) }))
@@ -426,11 +486,19 @@ $("unidade").addEventListener("change", (evento) => {
   escolha.linha = null;
   escolha.cobrir.clear();
   $("quantidade").value = "";
+  $("paginas").value = "";
   montarTabela();
   atualizar();
 });
 
 $("quantidade").addEventListener("input", atualizarPedido);
+
+// as páginas já preenchem a quantidade (carga horária) pela tabela
+$("paginas").addEventListener("input", () => {
+  const { horas } = lerPaginas();
+  if (horas) $("quantidade").value = horas;
+  atualizarPedido();
+});
 
 $("busca").addEventListener("input", (evento) => {
   const termo = evento.target.value.trim().toLowerCase();
@@ -442,7 +510,8 @@ $("busca").addEventListener("input", (evento) => {
 $("pedido").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const qtd = lerQuantidade();
-  if (!temProjeto() || !escolha.un || !escolha.linha || !qtd) return;
+  if (!temProjeto() || !escolha.un || !escolha.linha || !qtd || !paginasConferem(qtd)) return;
+  const paginas = usaPaginas() ? lerPaginas().paginas : null;
 
   $("aviso").hidden = true;
   const botao = $("enviar");
@@ -458,11 +527,13 @@ $("pedido").addEventListener("submit", async (evento) => {
       candidatas: [...escolha.cobrir],
       projeto: { ...escolha.projeto },
       usuario: usuario.email,
+      paginas,
     });
     selecionado = id;
     escolha.linha = null;
     escolha.cobrir.clear();
     $("quantidade").value = "";
+    $("paginas").value = "";
     atualizarTudo();
   } catch (erro) {
     avisar(erro);

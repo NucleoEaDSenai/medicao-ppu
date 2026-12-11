@@ -638,6 +638,24 @@ tbody tr.cobrir {
   font-size: 12.5px;
 }
 
+.evidencias {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidencias li {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--primaria);
+  border-radius: 4px;
+  background: var(--trilho);
+}
+
+.evidencias li.substituida {
+  border-left-color: var(--laranja);
+}
+
 .detalhe + .legenda,
 .detalhe + .barra-linha {
   margin-top: 10px;

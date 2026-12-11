@@ -3,6 +3,7 @@
 
 import { debitar } from "./algoritmo.js";
 import { db, onValue, push, ref, runTransaction } from "./firebase.js";
+import { montarEvidencias, UN_PAGINAS } from "./paginas.js";
 
 const NO_PPU = "ppu";
 const NO_PEDIDOS = "pedidos";
@@ -26,6 +27,7 @@ function separar(no) {
       combinacao: paraObjeto(pedido.combinacao),
       alteracoes: paraObjeto(pedido.alteracoes),
       candidatas: Array.isArray(pedido.candidatas) ? pedido.candidatas : Object.values(pedido.candidatas || {}),
+      evidencias: Array.isArray(pedido.evidencias) ? pedido.evidencias : Object.values(pedido.evidencias || {}),
     }))
     .sort((a, b) => a.numero - b.numero);
   return { ppu, pedidos };
@@ -37,7 +39,8 @@ export function observar(aoMudar, aoFalhar) {
 }
 
 // transação: se duas pessoas debitarem juntas, o Firebase refaz a conta com o saldo mais novo
-export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario }) {
+// paginas: só nos pedidos em "Carga horária"; vira as evidências do pedido
+export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario, paginas = null }) {
   const id = push(ref(db, `${NO_PPU}/${NO_PEDIDOS}`)).key;
   let erro = null;
 
@@ -56,9 +59,12 @@ export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario
           atual[n].saldo_atual = novos[n];
         }
       }
+      const comPaginas = ppu[linha].un === UN_PAGINAS && paginas;
       atual[NO_PEDIDOS] = paraObjeto(atual[NO_PEDIDOS]);
       atual[NO_PEDIDOS][id] = {
         ...resultado,
+        // o Firebase não aceita undefined: os campos de páginas só entram quando existem
+        ...(comPaginas ? { paginas, evidencias: montarEvidencias(resultado, paginas) } : {}),
         numero: (pedidos.at(-1)?.numero || 0) + 1,
         data: new Date().toISOString(),
         un: ppu[linha].un,
