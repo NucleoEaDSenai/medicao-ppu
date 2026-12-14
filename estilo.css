@@ -191,7 +191,8 @@ button:disabled {
 
 .grade {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  /* tabela e pedido dividem a tela meio a meio */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -230,7 +231,7 @@ button:disabled {
 
 table {
   width: 100%;
-  min-width: 720px;
+  min-width: 600px;
   border-collapse: collapse;
 }
 
@@ -344,6 +345,25 @@ tr.mudou {
 
 .lateral h2 {
   margin-bottom: 8px;
+}
+
+/* com a metade da tela, o pedido, o resultado e o histórico usam letras maiores */
+.lateral {
+  font-size: 15px;
+}
+
+.lateral .barra-texto,
+.lateral .detalhe {
+  font-size: 14px;
+}
+
+.lateral .barra-texto small,
+.lateral #historico button small {
+  font-size: 13px;
+}
+
+.lateral .subtitulo {
+  font-size: 15px;
 }
 
 .vazio,
