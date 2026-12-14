@@ -573,9 +573,60 @@ $("pedido").addEventListener("submit", async (evento) => {
   }
 });
 
+// card de confirmação do Desfazer; resolve true só se a pessoa clicar em "Desfazer pedido"
+function confirmarDesfazer(pedido) {
+  const modal = $("modal-desfazer");
+  $("modal-titulo").textContent = `Desfazer o pedido ${pedido.numero}?`;
+
+  const corpo = $("modal-corpo");
+  corpo.replaceChildren(
+    conta("Projeto", `${pedido.projetoCodigo} · ${pedido.projetoNome}`),
+    ...(pedido.mesMedicao ? [conta("Mês da medição", nomeMes(pedido.mesMedicao))] : []),
+    conta("Linha", nomeLinha(pedido.linha)),
+    conta("Quantidade", `${inteiro(pedido.qtd)} · ${pedido.un}`),
+    conta("Valor do pedido", reais(pedido.total), "total"),
+  );
+
+  const voltas = Object.entries(pedido.alteracoes).sort(([a], [b]) => porCodigo(a, b));
+  if (voltas.length) {
+    corpo.append(criar("h3", "subtitulo", "Os saldos voltam para"));
+    for (const [n, antes] of voltas) corpo.append(conta(nomeLinha(n), `${inteiro(saldos[n] ?? antes)} → ${inteiro(antes)}`));
+  }
+  const semCobertura = Math.max((pedido.falta || 0) - (pedido.soma || 0), 0);
+  if (semCobertura) corpo.append(criar("p", "nota neutra", `O valor total não coberto diminui ${reais(semCobertura)}.`));
+  corpo.append(criar("p", "nota", "O pedido é apagado do histórico e do banco."));
+
+  return new Promise((resolver) => {
+    fecharModal = (confirmou) => {
+      fecharModal = null;
+      if (modal.open) modal.close();
+      resolver(confirmou);
+    };
+    modal.showModal();
+    $("modal-cancelar").focus();
+  });
+}
+
+let fecharModal = null;
+$("modal-confirmar").addEventListener("click", () => fecharModal?.(true));
+$("modal-cancelar").addEventListener("click", () => fecharModal?.(false));
+// Esc fecha o card sem desfazer
+$("modal-desfazer").addEventListener("cancel", (evento) => {
+  evento.preventDefault();
+  fecharModal?.(false);
+});
+// se o card fechar por outro caminho; um "close" atrasado de uma vez anterior não fecha o card aberto agora
+$("modal-desfazer").addEventListener("close", (evento) => {
+  if (!evento.currentTarget.open) fecharModal?.(false);
+});
+// clicar fora do card também
+$("modal-desfazer").addEventListener("click", (evento) => {
+  if (evento.target === evento.currentTarget) fecharModal?.(false);
+});
+
 $("desfazer").addEventListener("click", async () => {
   const ultimo = historico.at(-1);
-  if (!ultimo || !confirm(`Desfazer o pedido ${ultimo.numero} (${reais(ultimo.total)}) e devolver os saldos?`)) return;
+  if (!ultimo || !(await confirmarDesfazer(ultimo))) return;
   $("desfazer").disabled = true;
   try {
     await desfazerPedido(ultimo.id, usuario.email);

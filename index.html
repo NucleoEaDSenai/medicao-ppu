@@ -128,6 +128,17 @@
     </main>
   </div>
 
+  <dialog class="modal" id="modal-desfazer" aria-labelledby="modal-titulo">
+    <div class="cartao">
+      <h2 id="modal-titulo">Desfazer pedido?</h2>
+      <div id="modal-corpo"></div>
+      <div class="modal-acoes">
+        <button type="button" class="botao-secundario" id="modal-cancelar">Cancelar</button>
+        <button type="button" class="botao-perigo" id="modal-confirmar">Desfazer pedido</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>
