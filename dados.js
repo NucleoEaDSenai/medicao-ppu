@@ -1,5 +1,6 @@
 // Camada de dados: tudo fica no nó /ppu do Realtime Database.
-// As linhas da PPU são os filhos de /ppu (10, 11, 20...) e os pedidos ficam em /ppu/pedidos.
+// As linhas da PPU são os filhos de /ppu (10, 11, 20...), os pedidos ficam em /ppu/pedidos
+// e o total que ficou sem cobertura fica em /ppu/valor_nao_coberto_centavos.
 
 import { debitar } from "./algoritmo.js";
 import { db, onValue, push, ref, runTransaction } from "./firebase.js";
@@ -7,6 +8,16 @@ import { montarEvidencias, UN_PAGINAS } from "./paginas.js";
 
 const NO_PPU = "ppu";
 const NO_PEDIDOS = "pedidos";
+// soma, pedido a pedido, do valor que ficou sem cobertura (falta - soma), em centavos
+const NO_NAO_COBERTO = "valor_nao_coberto_centavos";
+
+const semCobertura = (pedido) => Math.max((pedido.falta || 0) - (pedido.soma || 0), 0);
+
+// valor guardado no banco; se o campo ainda não existir, parte da soma dos pedidos que já existem
+function naoCobertoAtual(no, pedidos) {
+  const guardado = no?.[NO_NAO_COBERTO];
+  return typeof guardado === "number" ? guardado : pedidos.reduce((total, p) => total + semCobertura(p), 0);
+}
 
 // o banco guarda objetos de chaves numéricas como lista às vezes; aqui sempre vira objeto
 function paraObjeto(valor) {
@@ -30,10 +41,10 @@ function separar(no) {
       evidencias: Array.isArray(pedido.evidencias) ? pedido.evidencias : Object.values(pedido.evidencias || {}),
     }))
     .sort((a, b) => a.numero - b.numero);
-  return { ppu, pedidos };
+  return { ppu, pedidos, naoCoberto: naoCobertoAtual(no, pedidos) };
 }
 
-// chama aoMudar({ppu, pedidos}) agora e a cada alteração feita por qualquer pessoa
+// chama aoMudar({ppu, pedidos, naoCoberto}) agora e a cada alteração feita por qualquer pessoa
 export function observar(aoMudar, aoFalhar) {
   return onValue(ref(db, NO_PPU), (foto) => aoMudar(separar(foto.val())), aoFalhar);
 }
@@ -49,7 +60,7 @@ export async function registrarPedido({ linha, qtd, candidatas, projeto, mes, us
     // na primeira chamada o SDK pode não ter os dados ainda; devolver o mesmo valor faz ele buscar e repetir
     if (!atual) return atual;
     erro = null;
-    const { ppu, pedidos } = separar(atual);
+    const { ppu, pedidos, naoCoberto } = separar(atual);
     const saldos = Object.fromEntries(Object.entries(ppu).map(([n, l]) => [n, l.saldo_atual]));
     try {
       const { saldos: novos, resultado } = debitar(ppu, saldos, { linha, qtd, candidatas });
@@ -75,6 +86,7 @@ export async function registrarPedido({ linha, qtd, candidatas, projeto, mes, us
         usuario,
         alteracoes,
       };
+      atual[NO_NAO_COBERTO] = naoCoberto + semCobertura(resultado);
       return atual;
     } catch (falha) {
       erro = falha;
@@ -94,7 +106,7 @@ export async function desfazerPedido(id, usuario) {
   const { committed } = await runTransaction(ref(db, NO_PPU), (atual) => {
     if (!atual) return atual;
     erro = null;
-    const { pedidos } = separar(atual);
+    const { pedidos, naoCoberto } = separar(atual);
     const ultimo = pedidos.at(-1);
     if (!ultimo || ultimo.id !== id) {
       erro = new Error("Outra pessoa debitou depois deste pedido. Só o último pedido pode ser desfeito.");
@@ -109,6 +121,7 @@ export async function desfazerPedido(id, usuario) {
     }
     atual[NO_PEDIDOS] = paraObjeto(atual[NO_PEDIDOS]);
     delete atual[NO_PEDIDOS][id];
+    atual[NO_NAO_COBERTO] = Math.max(naoCoberto - semCobertura(ultimo), 0);
     return atual;
   });
 

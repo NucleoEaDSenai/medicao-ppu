@@ -10,6 +10,7 @@ const porCodigo = (a, b) => Number(a) - Number(b);
 let ppu = {};
 let saldos = {};
 let historico = [];
+let naoCoberto = 0;
 let selecionado = null;
 let usuario = null;
 let pararDeObservar = null;
@@ -170,9 +171,11 @@ function atualizarResumo() {
   const restante = codigos.reduce((soma, n) => soma + Math.max(saldos[n], 0) * ppu[n].preco_centavos, 0);
   const percentual = total ? ((total - restante) / total) * 100 : 0;
   $("restante").textContent = reais(restante);
-  $("consumido").textContent = `${reais(total - restante)} (${percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)`;
+  $("consumido").textContent = reais(total - restante);
+  $("consumido").append(criar("small", "", ` ${percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`));
   $("esgotadas").textContent = `${codigos.filter((n) => saldos[n] <= 0).length} de ${codigos.length}`;
   $("qtd-pedidos").textContent = historico.length;
+  $("nao-coberto").textContent = reais(naoCoberto);
   $("desfazer").disabled = !podeDesfazer();
   $("desfazer").title = historico.length && !podeDesfazer() ? "Só quem fez o último pedido pode desfazê-lo." : "";
 }
@@ -426,6 +429,7 @@ function receber(dados) {
   ppu = dados.ppu;
   saldos = Object.fromEntries(Object.entries(ppu).map(([n, linha]) => [n, linha.saldo_atual]));
   historico = dados.pedidos;
+  naoCoberto = dados.naoCoberto;
 
   if (!historico.some((p) => p.id === selecionado)) selecionado = historico.at(-1)?.id ?? null;
   if (escolha.linha && !(escolha.linha in ppu)) escolha.linha = null;

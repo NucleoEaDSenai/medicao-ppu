@@ -160,9 +160,14 @@ button:disabled {
 
 .numeros {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
+}
+
+/* valor que ficou sem cobertura: marcado em laranja, como nas barras do que faltou */
+.numero.nao-coberto {
+  border-left: 4px solid var(--laranja);
 }
 
 .numero,
@@ -187,6 +192,12 @@ button:disabled {
   margin-top: 2px;
   font-size: 22px;
   font-weight: 650;
+}
+
+.numero strong small {
+  color: var(--secundaria);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .grade {
