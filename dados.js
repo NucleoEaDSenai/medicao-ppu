@@ -40,7 +40,8 @@ export function observar(aoMudar, aoFalhar) {
 
 // transação: se duas pessoas debitarem juntas, o Firebase refaz a conta com o saldo mais novo
 // paginas: só nos pedidos em "Carga horária"; vira as evidências do pedido
-export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario, paginas = null }) {
+// mes: mês da medição no formato "AAAA-MM"
+export async function registrarPedido({ linha, qtd, candidatas, projeto, mes, usuario, paginas = null }) {
   const id = push(ref(db, `${NO_PPU}/${NO_PEDIDOS}`)).key;
   let erro = null;
 
@@ -70,6 +71,7 @@ export async function registrarPedido({ linha, qtd, candidatas, projeto, usuario
         un: ppu[linha].un,
         projetoCodigo: projeto.codigo,
         projetoNome: projeto.nome,
+        ...(mes ? { mesMedicao: mes } : {}),
         usuario,
         alteracoes,
       };

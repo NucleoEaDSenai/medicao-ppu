@@ -13,7 +13,26 @@ let historico = [];
 let selecionado = null;
 let usuario = null;
 let pararDeObservar = null;
-const escolha = { projeto: { codigo: "", nome: "" }, un: "", linha: null, cobrir: new Set() };
+const escolha = { projeto: { codigo: "", nome: "" }, mes: "", un: "", linha: null, cobrir: new Set() };
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+// "2026-12" → "Dezembro/2026"
+function nomeMes(valor) {
+  const [ano, mes] = String(valor ?? "").split("-").map(Number);
+  return MESES[mes - 1] ? `${MESES[mes - 1]}/${ano}` : "";
+}
+
+// do mês de dezembro do ano atual até janeiro do ano anterior, o mais novo primeiro
+function preencherMeses() {
+  const ano = new Date().getFullYear();
+  for (let a = ano; a >= ano - 1; a--) {
+    for (let m = 12; m >= 1; m--) {
+      const opcao = criar("option", "", nomeMes(`${a}-${m}`));
+      opcao.value = `${a}-${String(m).padStart(2, "0")}`;
+      $("mes-medicao").append(opcao);
+    }
+  }
+}
 const linhas = new Map();
 
 function criar(tag, classe, texto) {
@@ -28,7 +47,7 @@ function nomeLinha(n) {
 }
 
 function temProjeto() {
-  return Boolean(escolha.projeto.codigo && escolha.projeto.nome);
+  return Boolean(escolha.projeto.codigo && escolha.projeto.nome && escolha.mes);
 }
 
 function preencherUnidades() {
@@ -204,10 +223,10 @@ function atualizarPedido() {
   $("enviar").disabled = !(temProjeto() && escolha.un && escolha.linha && qtd && paginasConferem(qtd));
 
   if (!temProjeto() || !escolha.un) {
-    caixa.append(criar("p", "vazio", "Preencha o código e o nome do projeto e escolha a unidade no topo."));
+    caixa.append(criar("p", "vazio", "Preencha o código e o nome do projeto e escolha o mês da medição e a unidade no topo."));
     return;
   }
-  caixa.append(conta("Projeto", escolha.projeto.codigo));
+  caixa.append(conta("Projeto", escolha.projeto.codigo), conta("Mês da medição", nomeMes(escolha.mes)));
   if (!escolha.linha) {
     caixa.append(criar("p", "vazio dica", "Marque na coluna Debitar a linha do pedido."));
     return;
@@ -287,7 +306,7 @@ function mostrarResultado() {
   const caixa = $("resultado");
   caixa.replaceChildren();
   caixa.append(
-    criar("p", "detalhe", `${pedido.projetoCodigo} · ${pedido.un} · ${new Date(pedido.data).toLocaleString("pt-BR")}`),
+    criar("p", "detalhe", [pedido.projetoCodigo, pedido.mesMedicao && `Medição ${nomeMes(pedido.mesMedicao)}`, pedido.un, new Date(pedido.data).toLocaleString("pt-BR")].filter(Boolean).join(" · ")),
     criar("p", "detalhe", `Debitado por ${pedido.usuario}`),
   );
   if (pedido.falta) caixa.append(legenda());
@@ -371,7 +390,7 @@ function mostrarHistorico() {
       botao.type = "button";
       botao.setAttribute("aria-current", String(pedido.id === selecionado));
       const descricao = criar("span", "", `Pedido ${pedido.numero} · linha ${pedido.linha}`);
-      descricao.append(criar("small", "", `${pedido.projetoCodigo} · ${pedido.usuario}`));
+      descricao.append(criar("small", "", [pedido.projetoCodigo, nomeMes(pedido.mesMedicao), pedido.usuario].filter(Boolean).join(" · ")));
       botao.append(descricao, criar("span", "", reais(pedido.total)));
       botao.addEventListener("click", () => {
         selecionado = pedido.id;
@@ -481,6 +500,12 @@ for (const campo of ["projeto-codigo", "projeto-nome"]) {
   });
 }
 
+preencherMeses();
+$("mes-medicao").addEventListener("change", (evento) => {
+  escolha.mes = evento.target.value;
+  atualizarPedido();
+});
+
 $("unidade").addEventListener("change", (evento) => {
   escolha.un = evento.target.value;
   escolha.linha = null;
@@ -526,6 +551,7 @@ $("pedido").addEventListener("submit", async (evento) => {
       qtd,
       candidatas: [...escolha.cobrir],
       projeto: { ...escolha.projeto },
+      mes: escolha.mes,
       usuario: usuario.email,
       paginas,
     });

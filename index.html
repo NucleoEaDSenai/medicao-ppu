@@ -31,7 +31,7 @@
       <div>
         <p class="sobretitulo">Controle de saldo da PPU</p>
         <h1>Medição Petrobras</h1>
-        <p>Informe o projeto e a unidade, a linha a debitar e as linhas que podem cobrir o que faltar.</p>
+        <p>Informe o projeto, o mês da medição e a unidade, a linha a debitar e as linhas que podem cobrir o que faltar.</p>
       </div>
       <div class="acoes-topo">
         <span class="usuario" id="usuario"></span>
@@ -48,6 +48,12 @@
       <label>
         <span>Nome do projeto</span>
         <input type="text" id="projeto-nome" maxlength="200" placeholder="Ex.: Propriedade Intelectual como Estratégia de Inovação" autocomplete="off">
+      </label>
+      <label>
+        <span>Mês da Medição</span>
+        <select id="mes-medicao">
+          <option value="">Escolha o mês</option>
+        </select>
       </label>
       <label>
         <span>Unidade</span>
