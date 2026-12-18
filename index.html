@@ -130,9 +130,13 @@
 
     <section class="cartao pedidos-mes" aria-labelledby="pedidos-mes-titulo">
       <div class="cabecalho-cartao">
-        <h2 id="pedidos-mes-titulo">Pedidos da medição</h2>
+        <button type="button" class="alternar" id="pedidos-mes-alternar" aria-expanded="true" aria-controls="pedidos-mes-conteudo">
+          <span class="seta" aria-hidden="true"></span>
+          <h2 id="pedidos-mes-titulo">Pedidos da medição</h2>
+        </button>
         <p class="pedidos-mes-resumo" id="pedidos-mes-resumo"></p>
       </div>
+      <div id="pedidos-mes-conteudo">
       <p class="vazio vazio-tabela" id="pedidos-mes-vazio">Nenhum pedido nesta medição ainda.</p>
       <div class="rolagem-lateral" id="pedidos-mes-rolagem" hidden>
         <table>
@@ -152,6 +156,7 @@
           <tbody id="pedidos-mes"></tbody>
           <tfoot id="pedidos-mes-total"></tfoot>
         </table>
+      </div>
       </div>
     </section>
   </div>

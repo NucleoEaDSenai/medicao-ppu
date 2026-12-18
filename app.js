@@ -567,6 +567,23 @@ for (const campo of ["projeto-codigo", "projeto-nome"]) {
   });
 }
 
+// recolher e expandir a área dos pedidos da medição; a escolha fica guardada neste navegador
+function abrirPedidosDoMes(aberto) {
+  $("pedidos-mes-alternar").setAttribute("aria-expanded", String(aberto));
+  $("pedidos-mes-conteudo").hidden = !aberto;
+  try {
+    localStorage.setItem("pedidosMesAberto", aberto ? "1" : "0");
+  } catch {}
+}
+let pedidosMesAberto = true;
+try {
+  pedidosMesAberto = localStorage.getItem("pedidosMesAberto") !== "0";
+} catch {}
+abrirPedidosDoMes(pedidosMesAberto);
+$("pedidos-mes-alternar").addEventListener("click", () => {
+  abrirPedidosDoMes($("pedidos-mes-conteudo").hidden);
+});
+
 preencherMeses();
 $("mes-medicao").addEventListener("change", (evento) => {
   escolha.mes = evento.target.value;

@@ -450,6 +450,54 @@ tr.mudou {
   overflow-x: auto;
 }
 
+/* altura ajustável: puxe o canto de baixo para aumentar ou diminuir */
+.pedidos-mes .rolagem-lateral {
+  min-height: 100px;
+  overflow: auto;
+  resize: vertical;
+}
+
+.alternar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  text-align: left;
+}
+
+.alternar:hover {
+  background: var(--trilho);
+}
+
+.alternar h2 {
+  margin: 0;
+}
+
+.alternar .seta {
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.15s;
+}
+
+.alternar[aria-expanded="false"] .seta {
+  transform: rotate(-45deg);
+}
+
+.alternar[aria-expanded="false"] {
+  color: var(--secundaria);
+}
+
+.pedidos-mes:has(.alternar[aria-expanded="false"]) .cabecalho-cartao {
+  border-bottom: 0;
+}
+
 .pedidos-mes table {
   min-width: 900px;
   font-size: 14px;
