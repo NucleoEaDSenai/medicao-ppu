@@ -23,16 +23,22 @@ function nomeMes(valor) {
   return MESES[mes - 1] ? `${MESES[mes - 1]}/${ano}` : "";
 }
 
-// do mês de dezembro do ano atual até janeiro do ano anterior, o mais novo primeiro
+// mês que já passou está fechado: a lista começa no mês atual (já escolhido) e mostra os próximos
+const MESES_A_FRENTE = 2;
+
 function preencherMeses() {
-  const ano = new Date().getFullYear();
-  for (let a = ano; a >= ano - 1; a--) {
-    for (let m = 12; m >= 1; m--) {
-      const opcao = criar("option", "", nomeMes(`${a}-${m}`));
-      opcao.value = `${a}-${String(m).padStart(2, "0")}`;
-      $("mes-medicao").append(opcao);
-    }
+  const hoje = new Date();
+  const opcoes = [];
+  for (let i = 0; i <= MESES_A_FRENTE; i++) {
+    const data = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+    const valor = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+    const opcao = criar("option", "", nomeMes(valor));
+    opcao.value = valor;
+    opcoes.push(opcao);
   }
+  $("mes-medicao").replaceChildren(...opcoes);
+  escolha.mes = opcoes[0].value;
+  $("mes-medicao").value = escolha.mes;
 }
 const linhas = new Map();
 
@@ -170,6 +176,7 @@ function atualizarResumo() {
   const total = codigos.reduce((soma, n) => soma + Math.max(ppu[n].saldo_inicial, 0) * ppu[n].preco_centavos, 0);
   const restante = codigos.reduce((soma, n) => soma + Math.max(saldos[n], 0) * ppu[n].preco_centavos, 0);
   const percentual = total ? ((total - restante) / total) * 100 : 0;
+  $("total-ppu").textContent = reais(total);
   $("restante").textContent = reais(restante);
   $("consumido").textContent = reais(total - restante);
   $("consumido").append(criar("small", "", ` ${percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`));
@@ -399,11 +406,66 @@ function mostrarHistorico() {
         selecionado = pedido.id;
         mostrarResultado();
         mostrarHistorico();
+        mostrarPedidosDoMes();
       });
       item.append(botao);
       return item;
     }),
   );
+}
+
+// todos os pedidos do mês de medição escolhido no topo, do mais novo para o mais antigo
+function mostrarPedidosDoMes() {
+  const doMes = historico.filter((p) => p.mesMedicao === escolha.mes).reverse();
+  const semCobertura = (p) => Math.max((p.falta || 0) - (p.soma || 0), 0);
+  $("pedidos-mes-titulo").textContent = `Pedidos da medição · ${nomeMes(escolha.mes)}`;
+  $("pedidos-mes-vazio").hidden = doMes.length > 0;
+  $("pedidos-mes-rolagem").hidden = doMes.length === 0;
+
+  const total = doMes.reduce((soma, p) => soma + p.total, 0);
+  const naoCobertoMes = doMes.reduce((soma, p) => soma + semCobertura(p), 0);
+  $("pedidos-mes-resumo").textContent = doMes.length
+    ? `${doMes.length} ${doMes.length === 1 ? "pedido" : "pedidos"} · ${reais(total)} · não coberto ${reais(naoCobertoMes)}`
+    : "";
+
+  $("pedidos-mes").replaceChildren(
+    ...doMes.map((p) => {
+      const tr = criar("tr");
+      tr.classList.toggle("selecionado", p.id === selecionado);
+      tr.tabIndex = 0;
+      tr.title = "Ver o resultado deste pedido";
+      tr.append(
+        criar("td", "num", String(p.numero)),
+        criar("td", "", new Date(p.data).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })),
+        criar("td", "", `${p.projetoCodigo} · ${p.projetoNome}`),
+        criar("td", "", nomeLinha(p.linha)),
+        criar("td", "num", `${inteiro(p.qtd)}`),
+        criar("td", "num", p.paginas ? inteiro(p.paginas) : "–"),
+        criar("td", "num", reais(p.total)),
+        criar("td", `num${semCobertura(p) ? " alerta" : ""}`, reais(semCobertura(p))),
+        criar("td", "", p.usuario),
+      );
+      const abrir = () => {
+        selecionado = p.id;
+        mostrarResultado();
+        mostrarHistorico();
+        mostrarPedidosDoMes();
+        $("resultado-cartao").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      tr.addEventListener("click", abrir);
+      tr.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") abrir();
+      });
+      return tr;
+    }),
+  );
+
+  const rodape = criar("tr");
+  const rotulo = criar("td", "", "Total da medição");
+  rotulo.colSpan = 6;
+  const vazio = criar("td");
+  rodape.append(rotulo, criar("td", "num", reais(total)), criar("td", "num", reais(naoCobertoMes)), vazio);
+  $("pedidos-mes-total").replaceChildren(...(doMes.length ? [rodape] : []));
 }
 
 function atualizar() {
@@ -416,6 +478,7 @@ function atualizarTudo() {
   atualizar();
   mostrarResultado();
   mostrarHistorico();
+  mostrarPedidosDoMes();
 }
 
 function avisar(erro) {
@@ -508,6 +571,7 @@ preencherMeses();
 $("mes-medicao").addEventListener("change", (evento) => {
   escolha.mes = evento.target.value;
   atualizarPedido();
+  mostrarPedidosDoMes();
 });
 
 $("unidade").addEventListener("change", (evento) => {

@@ -64,6 +64,7 @@
     </section>
 
     <section class="numeros" aria-label="Resumo">
+      <div class="numero"><span>Valor total da PPU</span><strong id="total-ppu">–</strong></div>
       <div class="numero"><span>Saldo restante</span><strong id="restante">–</strong></div>
       <div class="numero"><span>Já consumido</span><strong id="consumido">–</strong></div>
       <div class="numero"><span>Linhas sem saldo</span><strong id="esgotadas">–</strong></div>
@@ -126,6 +127,33 @@
         </section>
       </aside>
     </main>
+
+    <section class="cartao pedidos-mes" aria-labelledby="pedidos-mes-titulo">
+      <div class="cabecalho-cartao">
+        <h2 id="pedidos-mes-titulo">Pedidos da medição</h2>
+        <p class="pedidos-mes-resumo" id="pedidos-mes-resumo"></p>
+      </div>
+      <p class="vazio vazio-tabela" id="pedidos-mes-vazio">Nenhum pedido nesta medição ainda.</p>
+      <div class="rolagem-lateral" id="pedidos-mes-rolagem" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Pedido</th>
+              <th>Data</th>
+              <th>Projeto</th>
+              <th>Linha</th>
+              <th class="num">Qtd.</th>
+              <th class="num">Páginas</th>
+              <th class="num">Total</th>
+              <th class="num">Não coberto</th>
+              <th>Debitado por</th>
+            </tr>
+          </thead>
+          <tbody id="pedidos-mes"></tbody>
+          <tfoot id="pedidos-mes-total"></tfoot>
+        </table>
+      </div>
+    </section>
   </div>
 
   <dialog class="modal" id="modal-desfazer" aria-labelledby="modal-titulo">

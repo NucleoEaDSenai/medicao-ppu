@@ -429,6 +429,58 @@ tr.mudou {
   filter: brightness(0.92);
 }
 
+/* área com os pedidos do mês de medição escolhido */
+.pedidos-mes {
+  margin-top: 16px;
+  padding: 0;
+}
+
+.pedidos-mes .cabecalho-cartao {
+  flex-wrap: wrap;
+}
+
+.pedidos-mes-resumo {
+  margin: 0;
+  color: var(--secundaria);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolagem-lateral {
+  overflow-x: auto;
+}
+
+.pedidos-mes table {
+  min-width: 900px;
+  font-size: 14px;
+}
+
+.pedidos-mes tbody tr {
+  cursor: pointer;
+}
+
+.pedidos-mes tbody tr:hover {
+  background: var(--trilho);
+}
+
+.pedidos-mes tbody tr.selecionado {
+  background: color-mix(in srgb, var(--primaria) 14%, transparent);
+}
+
+.pedidos-mes td.num {
+  white-space: nowrap;
+}
+
+.pedidos-mes td.alerta {
+  color: var(--laranja-texto);
+  font-weight: 600;
+}
+
+.pedidos-mes tfoot td {
+  border-top: 2px solid var(--grade);
+  font-weight: 650;
+}
+
 /* card de confirmação do Desfazer último */
 .modal {
   width: min(520px, calc(100vw - 32px));
