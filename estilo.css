@@ -160,7 +160,7 @@ button:disabled {
 
 .numeros {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -190,7 +190,8 @@ button:disabled {
 .numero strong {
   display: block;
   margin-top: 2px;
-  font-size: 22px;
+  font-size: clamp(17px, 1.5vw, 22px);
+  white-space: nowrap;
   font-weight: 650;
 }
 
@@ -557,6 +558,46 @@ tr.mudou {
 
 .modal .conta span:last-child {
   text-align: right;
+}
+
+/* card informativo (tabela de páginas): borda verde em vez da laranja do Desfazer */
+.modal .modal-info {
+  border-top-color: var(--primaria);
+}
+
+.modal-info .detalhe {
+  margin: -4px 0 12px;
+}
+
+.tabela-paginas {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+}
+
+.tabela-paginas th {
+  position: static;
+}
+
+.tabela-paginas tbody tr:nth-child(even) {
+  background: var(--trilho);
+}
+
+.tabela-paginas tbody tr.atual {
+  background: color-mix(in srgb, var(--primaria) 18%, transparent);
+  font-weight: 650;
+}
+
+.link-paginas {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primaria);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .modal-acoes {

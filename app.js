@@ -1,7 +1,7 @@
 import { reais } from "./algoritmo.js";
 import { desfazerPedido, observar, registrarPedido } from "./dados.js";
 import { auth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./firebase.js";
-import { horasDasPaginas, MAX_PAGINAS, UN_PAGINAS } from "./paginas.js";
+import { FAIXAS_PAGINAS, horasDasPaginas, MAX_PAGINAS, UN_PAGINAS } from "./paginas.js";
 
 const $ = (id) => document.getElementById(id);
 const inteiro = (valor) => valor.toLocaleString("pt-BR");
@@ -229,6 +229,7 @@ function atualizarPedido() {
   previa.replaceChildren();
   $("campo-quantidade").hidden = !escolha.linha;
   $("campo-paginas").hidden = !usaPaginas();
+  $("ver-paginas").hidden = !usaPaginas();
   const qtd = lerQuantidade();
   $("enviar").disabled = !(temProjeto() && escolha.un && escolha.linha && qtd && paginasConferem(qtd));
 
@@ -566,6 +567,29 @@ for (const campo of ["projeto-codigo", "projeto-nome"]) {
     atualizarPedido();
   });
 }
+
+// card com a tabela de páginas × carga horária; destaca a faixa das páginas digitadas no pedido
+function abrirTabelaPaginas() {
+  const digitadas = usaPaginas() ? lerPaginas().horas : 0;
+  $("tabela-paginas").replaceChildren(
+    ...FAIXAS_PAGINAS.map((faixa, i) => {
+      const tr = criar("tr", faixa.horas === digitadas ? "atual" : "");
+      const paginas = i === 0 ? `Até ${faixa.max} páginas` : `De ${faixa.min} a ${faixa.max} páginas`;
+      tr.append(criar("td", "", paginas), criar("td", "num", `${faixa.horas} h`));
+      return tr;
+    }),
+  );
+  $("modal-paginas").showModal();
+  $("fechar-paginas").focus();
+}
+
+$("abrir-paginas").addEventListener("click", abrirTabelaPaginas);
+$("ver-paginas").addEventListener("click", abrirTabelaPaginas);
+$("fechar-paginas").addEventListener("click", () => $("modal-paginas").close());
+// clicar fora do card fecha
+$("modal-paginas").addEventListener("click", (evento) => {
+  if (evento.target === evento.currentTarget) evento.currentTarget.close();
+});
 
 // recolher e expandir a área dos pedidos da medição; a escolha fica guardada neste navegador
 function abrirPedidosDoMes(aberto) {
