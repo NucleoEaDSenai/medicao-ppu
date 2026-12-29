@@ -1,6 +1,7 @@
 import { reais } from "./algoritmo.js";
 import { desfazerPedido, observar, registrarPedido } from "./dados.js";
 import { auth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./firebase.js";
+import { exportarRelatorio } from "./relatorio.js";
 import { FAIXAS_PAGINAS, horasDasPaginas, MAX_PAGINAS, UN_PAGINAS } from "./paginas.js";
 
 const $ = (id) => document.getElementById(id);
@@ -421,6 +422,7 @@ function mostrarPedidosDoMes() {
   const semCobertura = (p) => Math.max((p.falta || 0) - (p.soma || 0), 0);
   $("pedidos-mes-titulo").textContent = `Pedidos da medição · ${nomeMes(escolha.mes)}`;
   $("pedidos-mes-vazio").hidden = doMes.length > 0;
+  if ($("exportar-relatorio").textContent === "Exportar relatório") $("exportar-relatorio").disabled = doMes.length === 0;
   $("pedidos-mes-rolagem").hidden = doMes.length === 0;
 
   const total = doMes.reduce((soma, p) => soma + p.total, 0);
@@ -589,6 +591,33 @@ $("fechar-paginas").addEventListener("click", () => $("modal-paginas").close());
 // clicar fora do card fecha
 $("modal-paginas").addEventListener("click", (evento) => {
   if (evento.target === evento.currentTarget) evento.currentTarget.close();
+});
+
+// relatório .xlsx com os pedidos do mês escolhido no topo
+$("exportar-relatorio").addEventListener("click", async () => {
+  const botao = $("exportar-relatorio");
+  const pedidos = historico.filter((p) => p.mesMedicao === escolha.mes);
+  if (!pedidos.length) return;
+  $("aviso-relatorio").hidden = true;
+  botao.disabled = true;
+  botao.textContent = "Gerando…";
+  try {
+    await exportarRelatorio({
+      mes: escolha.mes,
+      rotuloMes: nomeMes(escolha.mes),
+      pedidos,
+      ppu,
+      saldos,
+      usuario: usuario?.email ?? "",
+      naoCobertoTotal: naoCoberto,
+    });
+  } catch (erro) {
+    $("aviso-relatorio").textContent = erro.message;
+    $("aviso-relatorio").hidden = false;
+  } finally {
+    botao.textContent = "Exportar relatório";
+    botao.disabled = historico.every((p) => p.mesMedicao !== escolha.mes);
+  }
 });
 
 // recolher e expandir a área dos pedidos da medição; a escolha fica guardada neste navegador

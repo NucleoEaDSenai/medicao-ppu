@@ -136,8 +136,12 @@
           <span class="seta" aria-hidden="true"></span>
           <h2 id="pedidos-mes-titulo">Pedidos da medição</h2>
         </button>
-        <p class="pedidos-mes-resumo" id="pedidos-mes-resumo"></p>
+        <div class="pedidos-mes-acoes">
+          <p class="pedidos-mes-resumo" id="pedidos-mes-resumo"></p>
+          <button type="button" class="botao-secundario" id="exportar-relatorio" disabled>Exportar relatório</button>
+        </div>
       </div>
+      <p class="aviso" id="aviso-relatorio" role="alert" hidden></p>
       <div id="pedidos-mes-conteudo">
       <p class="vazio vazio-tabela" id="pedidos-mes-vazio">Nenhum pedido nesta medição ainda.</p>
       <div class="rolagem-lateral" id="pedidos-mes-rolagem" hidden>

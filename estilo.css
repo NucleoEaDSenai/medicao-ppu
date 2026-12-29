@@ -191,7 +191,6 @@ button:disabled {
   display: block;
   margin-top: 2px;
   font-size: clamp(17px, 1.5vw, 22px);
-  white-space: nowrap;
   font-weight: 650;
 }
 
@@ -438,6 +437,17 @@ tr.mudou {
 
 .pedidos-mes .cabecalho-cartao {
   flex-wrap: wrap;
+}
+
+.pedidos-mes-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.pedidos-mes > .aviso {
+  margin: 10px 16px;
 }
 
 .pedidos-mes-resumo {
