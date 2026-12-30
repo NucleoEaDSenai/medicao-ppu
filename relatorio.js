@@ -156,21 +156,27 @@ function abaSaldos(XLSX, { ppu, saldos }) {
 
 function abaResumo(XLSX, { pedidos, rotuloMes, usuario, naoCobertoTotal }) {
   const soma = (f) => pedidos.reduce((t, p) => t + f(p), 0);
+  // data de envio da medição = data do último pedido feito no mês
+  const ultimo = pedidos.reduce((mais, p) => (!mais || new Date(p.data) > new Date(mais.data) ? p : mais), null);
+  // [rótulo, valor, formato]
   const linhas = [
     ["Mês da medição", rotuloMes],
+    ["Data de envio da medição", ultimo ? dataExcel(ultimo.data) : "", FORMATO_DATA],
     ["Pedidos", pedidos.length],
-    ["Total dos pedidos", emReais(soma((p) => p.total))],
-    ["Pago com o próprio saldo", emReais(soma((p) => p.total - (p.falta || 0)))],
-    ["Coberto por outras linhas", emReais(soma((p) => p.soma || 0))],
-    ["Não coberto no mês", emReais(soma(semCobertura))],
-    ["Valor total não coberto (acumulado)", emReais(naoCobertoTotal)],
-    ["Gerado em", dataExcel(new Date().toISOString())],
+    ["Total dos pedidos", emReais(soma((p) => p.total)), FORMATO_REAIS],
+    ["Pago com o próprio saldo", emReais(soma((p) => p.total - (p.falta || 0))), FORMATO_REAIS],
+    ["Coberto por outras linhas", emReais(soma((p) => p.soma || 0)), FORMATO_REAIS],
+    ["Não coberto no mês", emReais(soma(semCobertura)), FORMATO_REAIS],
+    ["Valor total não coberto (acumulado)", emReais(naoCobertoTotal), FORMATO_REAIS],
+    ["Gerado em", dataExcel(new Date().toISOString()), FORMATO_DATA],
     ["Gerado por", usuario],
   ];
-  const ws = XLSX.utils.aoa_to_sheet([["Informação", "Valor"], ...linhas]);
+  const ws = XLSX.utils.aoa_to_sheet([["Informação", "Valor"], ...linhas.map(([rotulo, valor]) => [rotulo, valor])]);
   ws["!cols"] = [{ wch: 36 }, { wch: 22 }];
-  for (const r of [3, 4, 5, 6, 7]) ws[XLSX.utils.encode_cell({ r, c: 1 })].z = FORMATO_REAIS;
-  ws[XLSX.utils.encode_cell({ r: 8, c: 1 })].z = FORMATO_DATA;
+  linhas.forEach(([, , formato], i) => {
+    const celula = ws[XLSX.utils.encode_cell({ r: i + 1, c: 1 })];
+    if (formato && celula?.t === "n") celula.z = formato;
+  });
   return ws;
 }
 
@@ -182,5 +188,5 @@ export async function exportarRelatorio({ mes, rotuloMes, pedidos, ppu, saldos, 
   XLSX.utils.book_append_sheet(wb, abaPedidos(XLSX, { pedidos, ppu, rotuloMes }), "Pedidos");
   XLSX.utils.book_append_sheet(wb, abaCobertura(XLSX, { pedidos, ppu }), "Cobertura");
   XLSX.utils.book_append_sheet(wb, abaSaldos(XLSX, { ppu, saldos }), "Saldos da PPU");
-  XLSX.writeFile(wb, `Relatorio_Medicao_${mes}.xlsx`, { compression: true });
+  XLSX.writeFile(wb, `Petrobras_Relatorio_Medicao_${mes}.xlsx`, { compression: true });
 }
